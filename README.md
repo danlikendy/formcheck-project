@@ -1,6 +1,10 @@
 # AI-ассистент для прогнозирования спортивных травм
 
-## Возможности
+[Interactive study](https://danlikendy.github.io/formcheck_project/) · An audit of timing assumptions in a sports injury prototype.
+
+The exercise checks data availability only. It provides no injury estimate or training advice. Independent prospective validation is needed.
+
+## Возможности прототипа
 
 - Прогноз риска травм с учётом типа, тяжести и восстановления
 - Визуализация зависимости травм от рейтингов и показателей
@@ -18,17 +22,17 @@
 FormCheck/
 │
 ├── apps/                   
-│   ├── main.py               ← API (FastAPI)
-│   ├── streamlit_app.py      ← Веб-интерфейс (Streamlit)
-│   └── dockerfile            ← Docker для API и Streamlit
+│   ├── main.py               
+│   ├── streamlit_app.py      
+│   └── dockerfile            
 │
 ├── data/
 │   └── formcheck_data.csv    ← Исходные данные
 │
 ├── docks/
-│   ├── Empathy map.png       ← API (FastAPI)
-│   ├── UX Persona.png        ← Веб-интерфейс (Streamlit)
-│   └── Статья ВАК            ← Docker для API и Streamlit
+│   ├── Empathy map.png       
+│   ├── UX Persona.png        
+│   └── Статья ВАК            
 │
 ├── models/
 │   └── rf_model.pkl          ← Обученная модель

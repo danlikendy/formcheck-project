@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which features existed before the prediction? · Artem Tsygantsov</title><meta name="description" content="An audit of timing assumptions in a sports injury prototype.">
+<style>
+:root{color-scheme:light dark;--bg:#faf9f5;--fg:#202421;--sub:#525d58;--rule:#cdd2ca;--ink:#096955;--wash:#eaf0e9}
+@media(prefers-color-scheme:dark){:root{--bg:#151917;--fg:#edf0e9;--sub:#b5c0b8;--rule:#414a45;--ink:#87dbc2;--wash:#222e29}}
+*{box-sizing:border-box}body{margin:auto;width:min(92%,780px);background:var(--bg);color:var(--fg);font:19px/1.6 Georgia,serif;padding:0 5px 60px}
+nav,footer,small,label,button,dt,output,summary{font:15px/1.45 system-ui,sans-serif}nav,footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 0;border-bottom:1px solid var(--rule)}
+a{color:var(--ink);text-underline-offset:4px}nav a{text-decoration:none}nav a:first-child{color:var(--fg);font-weight:650}
+header{margin-top:64px}small,dt{color:var(--sub)}header small{letter-spacing:.12em;text-transform:uppercase;font-size:12px}h1,h2{font-weight:400;line-height:1.09;letter-spacing:-.035em;text-wrap:balance}h1{font-size:clamp(40px,7vw,65px);margin:15px 0 20px}header p{font-size:22px;color:var(--sub)}h2{margin:46px 0 14px;font-size:33px}p{max-width:66ch}
+dl{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--rule);padding:22px 0;gap:12px}dd{font-size:clamp(26px,5vw,42px);margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+form{background:var(--wash);padding:clamp(16px,4vw,30px);border-radius:6px}label{display:block;margin:0 0 14px}b{float:right}input{width:100%;accent-color:var(--ink);display:block;margin:8px 0}button{background:transparent;color:var(--ink);border:1px solid var(--ink);padding:7px 14px;border-radius:4px;cursor:pointer}output{display:block;border-top:1px solid var(--rule);padding:16px 0;font-size:19px;font-weight:600;color:var(--ink)}footer{border-top:1px solid var(--rule);margin-top:42px}summary{cursor:pointer}code{font-size:.85em;overflow-wrap:anywhere}progress{width:100%;accent-color:var(--ink)}@media(max-width:490px){dt{font-size:12px}header{margin-top:34px}body{font-size:17px}}
+</style></head><body><nav><a href="https://tsygantsov.ru">Artem Tsygantsov</a><a href="https://tsygantsov.ru/research">Research</a><a href="https://github.com/danlikendy/formcheck_project">GitHub ↗</a></nav>
+<main><header><small>Applied machine learning · Sports analytics</small><h1>Which features existed before the prediction?</h1><p>An audit of timing assumptions in a sports injury prototype.</p></header>
+<dl><div><dt>Input fields</dt><dd>5</dd></div><div><dt>Timing checks</dt><dd>2</dd></div><div><dt>API route</dt><dd>/predict</dd></div></dl>
+<h2>Define the decision date</h2><p>The model receives injury, recovery days, rating, age and position. A historical injury can be known before a new event. Recovery duration for the event being forecast cannot be known then.</p><h2>Design a fair comparison</h2><p>Build one record per athlete and scoring date. Keep only observations available by that date. Compare with a model excluding injury and recovery fields, and evaluate later dates and unseen players separately.</p>
+<h2>Audit a timeline</h2><p>Days are relative to the scoring date. Day zero is the end of the observation period.</p>
+<form id="lab"><div id="inputs"></div><output aria-live="polite" id="result"></output><button type="reset">Reset inputs</button></form>
+<small>All calculations run in your browser. Inputs stay on this device.</small>
+<h2>What the result can tell us</h2><p>The exercise checks data availability only. It provides no injury estimate or training advice. Independent prospective validation is needed.</p>
+</main><footer><a href="https://github.com/danlikendy/formcheck_project/blob/main/README.md">Methods &amp; reproduction</a><a href="https://github.com/danlikendy/formcheck_project/tree/main/docs">Page source</a></footer>
+<script>
+const fields=[["Injury recorded on day",-90,90,-20],["Recovery duration known on day",-90,90,10]];
+const form=document.querySelector('#lab');
+const inputs=fields.map(([name,min,max,value,step=1])=>{
+  const label=document.createElement('label'), input=document.createElement('input'), number=document.createElement('b');
+  Object.assign(input,{type:'range',min,max,step,defaultValue:value});
+  input.setAttribute('aria-label',name);
+  label.append(name,number,input);
+  document.querySelector('#inputs').append(label);
+  return input;
+});
+function render(){
+  const values=inputs.map(input=>{
+    input.previousElementSibling.textContent=input.value;
+    return Number(input.value);
+  });
+  document.querySelector('#result').textContent=calculate(values);
+}
+function calculate([i,r]){return r<i?'Inconsistent timeline':i>0?'Exclude both future fields':r>0?'Exclude recovery duration':'Both timestamps precede or match scoring'}
+form.oninput=render;
+form.onreset=()=>requestAnimationFrame(render);
+render();
+</script></body></html> 

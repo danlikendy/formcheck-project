@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 import joblib
 import pandas as pd
 from fastapi import FastAPI
@@ -6,9 +6,7 @@ from pydantic import BaseModel
 
 app = FastAPI()
 
-# Загружаем модель с абсолютным путём для Docker
-
-model_path = '/app/models/rf_model.pkl'
+model_path = Path(__file__).resolve().parents[1] / "models" / "rf_model.pkl"
 model = joblib.load(model_path)
 
 class PlayerData(BaseModel):
