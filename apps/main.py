@@ -1,31 +1,44 @@
-from pathlib import Path
+import os
+from functools import lru_cache
+
 import joblib
 import pandas as pd
-from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
 app = FastAPI()
 
-model_path = Path(__file__).resolve().parents[1] / "models" / "rf_model.pkl"
-model = joblib.load(model_path)
+
+@lru_cache(maxsize=1)
+def get_model():
+    path = os.getenv("FORMCHECK_MODEL")
+    if not path:
+        raise HTTPException(503, "No trusted model configured")
+    try:
+        model = joblib.load(path)
+    except (OSError, ValueError, ImportError, EOFError) as exc:
+        raise HTTPException(503, "Model unavailable") from exc
+    if set(model.classes_) != {0, 1}:
+        raise HTTPException(503, "Expected binary labels 0 and 1")
+    return model
+
 
 class PlayerData(BaseModel):
-    injury: int
-    recovery_days: int
-    rating_before_clean: float
-    age: int
-    position: int
+    injury: int = Field(ge=0, le=2)
+    recovery_days: int = Field(ge=0)
+    rating_before_clean: float = Field(ge=0, le=100, allow_inf_nan=False)
+    age: int = Field(gt=0)
+    position: int = Field(ge=0, le=3)
+
 
 @app.post("/predict")
 def predict(data: PlayerData):
-    X_input = pd.DataFrame([[data.injury, data.recovery_days, data.rating_before_clean, data.age, data.position]],
-                           columns=['injury', 'recovery_days', 'rating_before_clean', 'age', 'position'])
-
-    prediction = model.predict(X_input)[0]
-    probability = model.predict_proba(X_input)[0][1]
-
+    model = get_model()
+    features = pd.DataFrame([data.model_dump()])
+    positive = list(model.classes_).index(1)
+    probability = float(model.predict_proba(features)[0][positive])
     return {
-        "risk_prediction": int(prediction),
+        "risk_prediction": int(model.predict(features)[0]),
         "risk_probability": round(probability * 100, 2),
-        "recommendation": "Снизить нагрузку и увеличить восстановление" if prediction == 1 else "Можно продолжать текущую программу"
+        "recommendation": "Research only. Do not use for training or medical decisions.",
     }

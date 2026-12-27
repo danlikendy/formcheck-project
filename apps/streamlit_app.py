@@ -55,18 +55,7 @@ with tab1:
 
                 st.progress(int(probability * 100))
 
-                risk_color = "green" if probability < 0.3 else "orange" if probability < 0.7 else "red"
-                st.markdown(
-                    f'<div style="background-color:{risk_color}; padding:15px; border-radius:8px; margin-top:15px; margin-bottom:25px;">'
-                    f'<h4 style="color:white; text-align:center;">Текущий риск: {probability:.2%}</h4>'
-                    '</div>',
-                    unsafe_allow_html=True
-                )
-
-                if probability >= (desired_threshold / 100):
-                    st.warning("Рекомендуется снизить тренировочную нагрузку и увеличить восстановление")
-                else:
-                    st.success("Можно продолжать текущую тренировочную программу")
+                st.info("Исследовательская оценка. Не используйте её для выбора нагрузки или лечения.")
 
                 st.session_state.history.append({
                     "Возраст": age,

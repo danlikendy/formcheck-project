@@ -53,6 +53,7 @@ pip install -r requirements.txt
 ### Запуск API
 
 ```bash
+export FORMCHECK_MODEL="/absolute/path/to/trusted-model.pkl"
 uvicorn apps.main:app --reload
 ```
 
@@ -71,3 +72,15 @@ docker-compose up --build
 ## Автор
 
 Цыганцов Артём Сергеевич — [danlikendy](https://github.com/danlikendy)
+
+## Inference contract
+
+Use Python 3.10+ and Pydantic 2. Set `FORMCHECK_MODEL` to a trusted, locally trained
+joblib artifact with binary labels 0 and 1. Loading pickle files can execute
+code. The API starts without weights and returns HTTP 503 until configured.
+Restart the server after changing weights. Invalid features return HTTP 422.
+Scores use a 0–100 scale. Recovery duration must already be known at scoring time.
+These scores are for research only.
+
+Install pytest and httpx alongside the application dependencies and run
+`python -m pytest tests/test_api.py` from the repository root. Tests use a stub.
