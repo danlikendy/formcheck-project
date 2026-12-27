@@ -1,6 +1,6 @@
 # AI-ассистент для прогнозирования спортивных травм
 
-[Interactive study](https://danlikendy.github.io/formcheck_project/) · An audit of timing assumptions in a sports injury prototype.
+[Interactive study](https://danlikendy.github.io/formcheck-project/) · An audit of timing assumptions in a sports injury prototype.
 
 The exercise checks data availability only. It provides no injury estimate or training advice. Independent prospective validation is needed.
 
@@ -45,8 +45,8 @@ FormCheck/
 ## Установка и запуск
 
 ```bash
-git clone https://github.com/danlikendy/formcheck_project.git
-cd formcheck_project
+git clone https://github.com/danlikendy/formcheck-project.git
+cd formcheck-project
 pip install -r requirements.txt
 ```
 
