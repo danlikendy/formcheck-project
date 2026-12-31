@@ -1,29 +1,52 @@
-from unittest.mock import Mock
-
-import numpy as np
+import re
+import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
+from apps.main import app, results
+from benchmark import run, ROOT, COLUMNS, TARGET, evaluate
 
-from apps import main
-
-client = TestClient(main.app)
-row = {'injury': 0, 'recovery_days': 3, 'rating_before_clean': 75, 'age': 25, 'position': 1}
-
-
-def test_missing_model(monkeypatch):
-    monkeypatch.delenv("FORMCHECK_MODEL", raising=False)
-    main.get_model.cache_clear()
-    assert client.post("/predict", json=row).status_code == 503
+client = TestClient(app)
 
 
-def test_invalid_features():
-    invalid = dict(row, position=4)
-    assert client.post("/predict", json=invalid).status_code == 422
+def test_routes():
+    assert client.post("/predict", json={}).status_code == 410
+    assert client.get("/results").json() == results()
 
 
-def test_positive_column(monkeypatch):
-    model = Mock(classes_=[1, 0])
-    model.predict_proba.return_value = np.array([[0.8, 0.2]])
-    model.predict.return_value = [1]
-    monkeypatch.setattr(main, "get_model", lambda: model)
-    result = client.post("/predict", json=row).json()
-    assert result["risk_probability"] == 80
+def test_fold_results():
+    saved = results()
+    fresh = run()
+    assert fresh["excluded"] == 2
+    assert fresh["evaluated"] == 485
+    assert [f["train"] for f in fresh["folds"]] == [169, 310, 438, 534]
+    for actual, expected in zip(fresh["folds"], saved["folds"], strict=True):
+        assert actual == pytest.approx(expected, abs=1e-6)
+
+
+def test_future_outcomes_do_not_affect_earlier_folds():
+    df = pd.read_csv(ROOT / "formcheck_data.csv", usecols=COLUMNS)
+    prior = evaluate(df)
+    last = df.Season == "2023/24"
+    df.loc[last, TARGET] = df.loc[last, TARGET].replace({"lose": "win", "win": "lose"})
+    assert evaluate(df)["folds"][:-1] == prior["folds"][:-1]
+
+
+def test_page():
+    page = (ROOT / "docs/index.html").read_text()
+    cells = re.findall(
+        r"<td>(.*?)</td>", page.replace("<strong>", "").replace("</strong>", "")
+    )
+    expected = []
+    for f in results()["folds"]:
+        expected.extend(
+            [
+                f["season"],
+                f"{f['losses']} / {f['test']}",
+                f"{f['baseline']:.4f}",
+                f"{f['brier']:.4f}",
+                f"{f['auc']:.3f}",
+            ]
+        )
+    assert cells == expected
+    for score in run()["weighted"].values():
+        assert f"{score:.4f}" in page

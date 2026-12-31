@@ -1,0 +1,5 @@
+*
+!apps/
+!apps/main.py
+!apps/dockerfile
+!results.json
