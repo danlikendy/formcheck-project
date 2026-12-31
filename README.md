@@ -1,86 +1,28 @@
-# AI-ассистент для прогнозирования спортивных травм
+# FormCheck
 
-[Interactive study](https://danlikendy.github.io/formcheck-project/) · An audit of timing assumptions in a sports injury prototype.
+[Football results by season](https://danlikendy.github.io/formcheck-project/) · [Benchmark](benchmark.py) · [Fold metrics](results.json)
 
-The exercise checks data availability only. It provides no injury estimate or training advice. Independent prospective validation is needed.
+Can a team's previous three goal differences help predict a loss in the first match a player misses? On 485 later-season episodes the historical loss rate achieved a Brier score of **0.2393**. Logistic regression scored **0.2441**. Lower is better.
 
-## Возможности прототипа
+## Reproduce
 
-- Прогноз риска травм с учётом типа, тяжести и восстановления
-- Визуализация зависимости травм от рейтингов и показателей
-- Персональные рекомендации по тренировкам и восстановлению
-- Веб-интерфейс на Streamlit и полноценный API (FastAPI)
+Use Python 3.12 or 3.13 in a virtual environment from the repository root.
 
-## Стек технологий
-
-- **Python 3.10+**
-- `pandas`, `xgboost`, `scikit-learn`, `seaborn`, `matplotlib`, `Streamlit`, `FastAPI`, `Docker`
-
-## Структура проекта
-
-```
-FormCheck/
-│
-├── apps/                   
-│   ├── main.py               
-│   ├── streamlit_app.py      
-│   └── dockerfile            
-│
-├── data/
-│   └── formcheck_data.csv    ← Исходные данные
-│
-├── docks/
-│   ├── Empathy map.png       
-│   ├── UX Persona.png        
-│   └── Статья ВАК            
-│
-├── models/
-│   └── rf_model.pkl          ← Обученная модель
-│
-├── requirements.txt
-├── docker-compose.yml
-└── README.md
+```sh
+python -m pip install -r requirements.txt
+python benchmark.py
+python -m pytest -q
+python -m uvicorn apps.main:app --host 127.0.0.1
 ```
 
-## Установка и запуск
+Open [the aggregate report](http://127.0.0.1:8000/results) or run `streamlit run apps/streamlit_app.py`. Both read the same checked-in results. The optional Docker Compose service only packages the report and API.
 
-```bash
-git clone https://github.com/danlikendy/formcheck-project.git
-cd formcheck-project
-pip install -r requirements.txt
-```
+## Design
 
-### Запуск API
+Read five columns from the repository CSV. Season defines splits. Match1_missed_match_Result defines the target. Only the three pre-injury goal differences enter the classifier. Exclude two unknown outcomes. Use the first season for training and evaluate the next four in expanding windows. Fit missing-value handling inside each training window. Compare against the preceding seasons' pooled loss fraction.
 
-```bash
-export FORMCHECK_MODEL="/absolute/path/to/trusted-model.pkl"
-uvicorn apps.main:app --reload
-```
+Repeated episodes may share a fixture. These are episode-weighted estimates. Season boundaries cannot verify exact feature or result availability at kickoff. This comparison cannot estimate an injury probability or the causal effect of absence.
 
-### Запуск Streamlit-интерфейса
+## Compatibility
 
-```bash
-streamlit run apps/streamlit_app.py
-```
-
-### Запуск через Docker Compose (API и Streamlit вместе)
-
-```bash
-docker-compose up --build
-```
-
-## Автор
-
-Цыганцов Артём Сергеевич — [danlikendy](https://github.com/danlikendy)
-
-## Inference contract
-
-Use Python 3.10+ and Pydantic 2. Set `FORMCHECK_MODEL` to a trusted, locally trained
-joblib artifact with binary labels 0 and 1. Loading pickle files can execute
-code. The API starts without weights and returns HTTP 503 until configured.
-Restart the server after changing weights. Invalid features return HTTP 422.
-Scores use a 0–100 scale. Recovery duration must already be known at scoring time.
-These scores are for research only.
-
-Install pytest and httpx alongside the application dependencies and run
-`python -m pytest tests/test_api.py` from the repository root. Tests use a stub.
+The historical notebook predicts match losses, even though the former UI described injury risk. Its use of recovery duration, pre-split category encoding and a random holdout makes its scores unsuitable for prospective claims. The archived notebook and model remain for provenance. The application never loads the pickle. The old POST /predict returns 410. GET /results serves only aggregate football results.
